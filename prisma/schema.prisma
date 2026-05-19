@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  role          String    @default("USER") // USER or ADMIN
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  mockTests     MockTest[]
+  progress      TopicProgress[]
+}
+
+model TopicProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicName     String
+  masteryLevel  Float    @default(0) // 0 to 100
+  attemptCount  Int      @default(0)
+  correctCount  Int      @default(0)
+  lastAttemptAt DateTime @default(now())
+
+  @@unique([userId, topicName])
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  paperType      Int      // 1 or 2
+  topic          String
+  subtopic       String?
+  difficulty     String   // Easy, Medium, Hard
+  content        String
+  type           String   @default("MCQ") // MCQ, AssertionReason, Match, Statement
+  options        String   // JSON stringified array of options
+  correctAnswer  String
+  explanation    String
+  conceptRef     String?
+  pyqRelevance   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  mockTestQuestions MockTestQuestion[]
+}
+
+model MockTest {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  paperType     Int      // 1, 2, or 3 (Full)
+  totalQuestions Int
+  completed     Boolean  @default(false)
+  score         Int?
+  timeTaken     Int?     // in seconds
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  questions     MockTestQuestion[]
+}
+
+model MockTestQuestion {
+  id            String   @id @default(cuid())
+  mockTestId    String
+  mockTest      MockTest @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      Question @relation(fields: [questionId], references: [id])
+  userAnswer    String?
+  isCorrect     Boolean?
+  timeSpent     Int      @default(0) // in seconds
+  markedForReview Boolean @default(false)
+  order         Int
+}
