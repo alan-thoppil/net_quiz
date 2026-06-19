@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 
-const ai = new GoogleGenAI({ apiKey: "AIzaSyBXn9JLZqPDLAmDHpts0pVy0LZQpU6_lew" });
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 import { PAPER_1_SYLLABUS, PAPER_2_CS_SYLLABUS } from './syllabus';
 
