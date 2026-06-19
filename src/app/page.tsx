@@ -19,7 +19,7 @@ export default function Home() {
             Generate AI-powered mock tests, analyze syllabus, and practice repeated concepts using Gemini AI.
           </p>
           <div className="flex justify-center gap-4">
-            <Link href="/login">
+            <Link href="/dashboard">
               <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-6 text-lg rounded-full shadow-lg shadow-blue-500/20 transition-all hover:scale-105">
                 Get Started
               </Button>

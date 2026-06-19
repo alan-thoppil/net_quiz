@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { getSessionOrGuest } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -7,11 +6,7 @@ import { AlertCircle, Star } from "lucide-react";
 import { redirect } from "next/navigation";
 
 export default async function PracticePage() {
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user) {
-    redirect("/login");
-  }
-
+  const session = await getSessionOrGuest();
   const userId = (session.user as any).id;
 
   // Fetch all questions for this user's tests

@@ -45,3 +45,34 @@ export const authOptions: NextAuthOptions = {
     signIn: "/login",
   }
 };
+
+import { getServerSession } from "next-auth/next";
+
+export async function getSessionOrGuest() {
+  const session = await getServerSession(authOptions);
+  if (session && session.user) {
+    return session;
+  }
+
+  let guestUser = await prisma.user.findUnique({
+    where: { email: "guest@example.com" }
+  });
+
+  if (!guestUser) {
+    guestUser = await prisma.user.create({
+      data: {
+        email: "guest@example.com",
+        name: "Guest User"
+      }
+    });
+  }
+
+  return {
+    user: {
+      id: guestUser.id,
+      name: guestUser.name,
+      email: guestUser.email
+    }
+  };
+}
+

@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { getSessionOrGuest } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -8,8 +7,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default async function DashboardOverview() {
-  const session = await getServerSession(authOptions);
-  const userId = (session?.user as any)?.id;
+  const session = await getSessionOrGuest();
+  const userId = (session.user as any).id;
 
   let testsCount = 0;
   let avgAccuracy = 0;
