@@ -1,16 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { getSessionOrGuest } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import TestEngine from "./TestEngine";
 
-import { authOptions } from "@/lib/auth";
-
 export default async function TestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const session = await getServerSession(authOptions);
-  if (!session || !session.user) {
-    redirect("/login");
-  }
+  const session = await getSessionOrGuest();
 
   const mockTest = await prisma.mockTest.findUnique({
     where: { id },

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Home, Settings, LogOut, FileText, BarChart } from "lucide-react";
-import { signOut } from "next-auth/react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -49,13 +48,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
         
         <div className="p-4 border-t border-gray-800">
-          <button 
-            onClick={() => signOut({ callbackUrl: '/' })}
-            className="flex items-center gap-3 px-3 py-3 w-full rounded-lg text-gray-400 hover:text-red-400 hover:bg-slate-800 transition-colors"
+          <Link
+            href="/"
+            className="flex items-center gap-3 px-3 py-3 w-full rounded-lg text-gray-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Sign Out</span>
-          </button>
+            <LogOut className="w-5 h-5 rotate-180" />
+            <span className="font-medium">Exit to Home</span>
+          </Link>
         </div>
       </aside>
 
