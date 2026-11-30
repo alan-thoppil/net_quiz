@@ -3,11 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AlertCircle, Star } from "lucide-react";
-import { redirect } from "next/navigation";
 
 export default async function PracticePage() {
   const session = await getSessionOrGuest();
-  const userId = (session.user as any).id;
+  const userId = (session.user as { id: string }).id;
 
   // Fetch all questions for this user's tests
   const userTests = await prisma.mockTest.findMany({
@@ -21,15 +20,12 @@ export default async function PracticePage() {
     }
   });
 
-  const allQuestions = userTests.flatMap((test: any) => test.questions.map((q: any) => q.question));
+  const allQuestions = userTests.flatMap((test) => test.questions.map((q) => q.question));
 
   // Categorize questions
-  const pyqQuestions = allQuestions.filter((q: any) => q.pyqRelevance && q.pyqRelevance.trim() !== "" && q.pyqRelevance.toLowerCase() !== "none");
+  const pyqQuestions = allQuestions.filter((q) => q.pyqRelevance && q.pyqRelevance.trim() !== "" && q.pyqRelevance.toLowerCase() !== "none");
   
-  // Basic heuristic: important if conceptRef has "important" or "repeated" in it, or if it's explicitly tagged.
-  // We'll just take all questions that have a conceptRef since they are conceptual, but prioritize those with high relevance.
-  // We can also just categorize by "Has Concept Ref" vs "Has PYQ Relevance"
-  const importantQuestions = allQuestions.filter((q: any) => q.conceptRef && q.conceptRef.length > 5);
+  const importantQuestions = allQuestions.filter((q) => q.conceptRef && q.conceptRef.length > 5);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -52,7 +48,7 @@ export default async function PracticePage() {
                 <p className="text-gray-500 text-center py-10">No PYQs found yet. Generate more tests to build your PYQ bank!</p>
               ) : (
                 <div className="space-y-6">
-                  {pyqQuestions.map((q: any, i: number) => (
+                  {pyqQuestions.map((q, i) => (
                     <div key={i} className="bg-slate-950 p-4 rounded-lg border border-gray-800 space-y-3">
                       <p className="font-medium text-gray-200">{q.content}</p>
                       <div className="bg-emerald-900/20 text-emerald-400 p-3 rounded text-sm border border-emerald-900/50">
@@ -83,7 +79,7 @@ export default async function PracticePage() {
                 <p className="text-gray-500 text-center py-10">No important concepts saved yet. Take more tests!</p>
               ) : (
                 <div className="space-y-6">
-                  {importantQuestions.map((q: any, i: number) => (
+                  {importantQuestions.map((q, i) => (
                     <div key={i} className="bg-slate-950 p-4 rounded-lg border border-gray-800 space-y-3">
                       <p className="font-medium text-gray-200">{q.content}</p>
                       <div className="text-sm text-blue-400 bg-blue-900/20 p-2 rounded">

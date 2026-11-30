@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart, BrainCircuit, LineChart, Target } from "lucide-react";
+import { BrainCircuit, LineChart, Target } from "lucide-react";
 
 export default function AnalyticsPage() {
   return (

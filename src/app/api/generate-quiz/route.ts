@@ -1,65 +1,89 @@
-import { NextResponse } from "next/dist/server/web/spec-extension/response";
+import { NextResponse } from "next/server";
 import { generateQuestions } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
 import { getSessionOrGuest } from "@/lib/auth";
 
+export const maxDuration = 120;
+
 export async function POST(req: Request) {
   try {
     const session = await getSessionOrGuest();
+    const userId = (session.user as { id: string }).id;
 
-    const { topic, paperType, difficulty, count } = await req.json();
+    const body = await req.json();
+    const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+    const paperTypeNum = Number(body.paperType);
+    const difficulty = typeof body.difficulty === "string" ? body.difficulty.trim() : "";
+    const requestedCount = Number(body.count);
 
-    if (!topic || !paperType || !difficulty || !count) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    if (
+      !topic ||
+      (paperTypeNum !== 1 && paperTypeNum !== 2) ||
+      !difficulty ||
+      !Number.isInteger(requestedCount) ||
+      requestedCount < 1 ||
+      requestedCount > 100
+    ) {
+      return NextResponse.json(
+        { error: "Invalid quiz parameters. Provide topic, paperType (1 or 2), difficulty, and count (1-100)." },
+        { status: 400 }
+      );
     }
 
-    const questionsData = await generateQuestions(topic, paperType.toString(), difficulty, Number(count));
+    const questionsData = await generateQuestions(
+      topic,
+      paperTypeNum.toString(),
+      difficulty,
+      requestedCount
+    );
 
     if (!Array.isArray(questionsData) || questionsData.length === 0) {
-      throw new Error("Invalid format received from Gemini.");
+      throw new Error("No valid questions were generated. Please try again.");
     }
 
-    // Save questions and create a mock test
-    const mockTest = await prisma.mockTest.create({
-      data: {
-        userId: (session.user as any).id,
-        title: `Mock Test: ${topic}`,
-        paperType: Number(paperType),
-        totalQuestions: questionsData.length,
+    const mockTest = await prisma.$transaction(async (tx) => {
+      const test = await tx.mockTest.create({
+        data: {
+          userId,
+          title: `Mock Test: ${topic}`,
+          paperType: paperTypeNum,
+          totalQuestions: questionsData.length,
+        },
+      });
+
+      for (let i = 0; i < questionsData.length; i++) {
+        const q = questionsData[i];
+        const savedQuestion = await tx.question.create({
+          data: {
+            paperType: paperTypeNum,
+            topic,
+            difficulty,
+            content: q.content,
+            type: q.type,
+            options: JSON.stringify(q.options),
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation,
+            conceptRef: q.conceptRef,
+            pyqRelevance: q.pyqRelevance,
+          },
+        });
+
+        await tx.mockTestQuestion.create({
+          data: {
+            mockTestId: test.id,
+            questionId: savedQuestion.id,
+            order: i + 1,
+          },
+        });
       }
+
+      return test;
     });
 
-    const mockTestQuestions = [];
-    
-    for (let i = 0; i < questionsData.length; i++) {
-      const q = questionsData[i];
-      const savedQuestion = await prisma.question.create({
-        data: {
-          paperType: Number(paperType),
-          topic: topic,
-          difficulty: difficulty,
-          content: q.content,
-          type: q.type || "MCQ",
-          options: JSON.stringify(q.options),
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation,
-          conceptRef: q.conceptRef,
-          pyqRelevance: q.pyqRelevance
-        }
-      });
-
-      await prisma.mockTestQuestion.create({
-        data: {
-          mockTestId: mockTest.id,
-          questionId: savedQuestion.id,
-          order: i + 1,
-        }
-      });
-    }
-
     return NextResponse.json({ success: true, mockTestId: mockTest.id });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Quiz Generation Error:", error);
-    return NextResponse.json({ error: error.message || "Something went wrong" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Something went wrong";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

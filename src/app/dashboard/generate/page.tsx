@@ -10,6 +10,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Loader2, Sparkles } from "lucide-react";
 
+const PAPER_TYPE_LABELS: Record<string, string> = {
+  "1": "Paper 1 (General)",
+  "2": "Paper 2 (Subject Specific)",
+};
+
+const DIFFICULTY_LABELS: Record<string, string> = {
+  Easy: "Easy (Conceptual)",
+  Medium: "Medium (Application)",
+  Hard: "Hard (Assertion-Reason/Analytical)",
+  Mixed: "Mixed (Real Exam Pattern)",
+};
+
+const COUNT_LABELS: Record<string, string> = {
+  "5": "5 Questions (Quick Practice)",
+  "10": "10 Questions (Standard Quiz)",
+  "25": "25 Questions (Half Mock)",
+  "50": "50 Questions (Full Paper 1)",
+};
+
 export default function GenerateQuizPage() {
   const [topic, setTopic] = useState("");
   const [paperType, setPaperType] = useState("1");
@@ -32,7 +51,7 @@ export default function GenerateQuizPage() {
       const res = await fetch("/api/generate-quiz", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, paperType, difficulty, count }),
+        body: JSON.stringify({ topic: topic.trim(), paperType, difficulty, count }),
       });
 
       const data = await res.json();
@@ -43,8 +62,9 @@ export default function GenerateQuizPage() {
 
       toast.success("Mock test generated successfully!", { id: toastId });
       router.push(`/dashboard/test/${data.mockTestId}`);
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred", { id: toastId });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "An error occurred";
+      toast.error(message, { id: toastId });
       setLoading(false);
     }
   };
@@ -67,20 +87,26 @@ export default function GenerateQuizPage() {
           <form onSubmit={handleGenerate} className="space-y-6">
             <div className="space-y-2">
               <Label className="text-gray-300">Topic / Syllabus Area</Label>
-              <Input 
-                placeholder="e.g. Teaching Aptitude, Data Interpretation, Research Ethics" 
+              <Input
+                placeholder="e.g. Teaching Aptitude, Data Interpretation, Research Ethics"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 className="bg-slate-950 border-gray-700"
+                disabled={loading}
                 required
               />
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-gray-300">Paper Type</Label>
-                <Select value={paperType} onValueChange={(v) => v && setPaperType(v)}>
-                  <SelectTrigger className="bg-slate-950 border-gray-700 text-white">
+                <Select
+                  value={paperType}
+                  items={PAPER_TYPE_LABELS}
+                  onValueChange={(v) => v && setPaperType(v)}
+                  disabled={loading}
+                >
+                  <SelectTrigger className="w-full bg-slate-950 border-gray-700 text-white">
                     <SelectValue placeholder="Select paper type" />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-gray-700 text-white">
@@ -92,8 +118,13 @@ export default function GenerateQuizPage() {
 
               <div className="space-y-2">
                 <Label className="text-gray-300">Difficulty Level</Label>
-                <Select value={difficulty} onValueChange={(v) => v && setDifficulty(v)}>
-                  <SelectTrigger className="bg-slate-950 border-gray-700 text-white">
+                <Select
+                  value={difficulty}
+                  items={DIFFICULTY_LABELS}
+                  onValueChange={(v) => v && setDifficulty(v)}
+                  disabled={loading}
+                >
+                  <SelectTrigger className="w-full bg-slate-950 border-gray-700 text-white">
                     <SelectValue placeholder="Select difficulty" />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-gray-700 text-white">
@@ -108,8 +139,13 @@ export default function GenerateQuizPage() {
 
             <div className="space-y-2">
               <Label className="text-gray-300">Number of Questions</Label>
-              <Select value={count} onValueChange={(v) => v && setCount(v)}>
-                <SelectTrigger className="bg-slate-950 border-gray-700 text-white">
+              <Select
+                value={count}
+                items={COUNT_LABELS}
+                onValueChange={(v) => v && setCount(v)}
+                disabled={loading}
+              >
+                <SelectTrigger className="w-full bg-slate-950 border-gray-700 text-white">
                   <SelectValue placeholder="Select number of questions" />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-gray-700 text-white">
@@ -121,8 +157,8 @@ export default function GenerateQuizPage() {
               </Select>
             </div>
 
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={loading}
               className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 text-lg mt-4 shadow-lg shadow-emerald-900/50"
             >
